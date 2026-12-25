@@ -1,139 +1,109 @@
 ﻿using HPPH;
 using System;
-using System.Runtime.InteropServices;
+using System.Collections.Generic;
 
 namespace StableDiffusion.NET;
 
+// Tensors of images use the dimensions [channels, width, height], the ones of videos [channels, width, height, frames]
 internal static class ImageHelper
 {
-    public static unsafe Image<ColorRGB> ToImage(this Native.Types.sd_image_t sdImage)
+    extension(IImage image)
     {
-        int width = (int)sdImage.width;
-        int height = (int)sdImage.height;
-        int bpp = (int)sdImage.channel;
+        public NativeTensor ToTensor()
+        {
+            byte[] data = new byte[image.Width * image.Height * 3];
+            image.ConvertTo<ColorRGB>(data, image.Width * 3);
 
+            return NativeTensor.Create<byte>(data, 3, image.Width, image.Height);
+        }
+
+        public NativeTensor ToMonochromeTensor()
+        {
+            byte[] data = image.Execute<MonochromeOperation, byte[]>(default);
+
+            return NativeTensor.Create<byte>(data, 1, image.Width, image.Height);
+        }
+
+        public Image<ColorRGB> ToRGB() => image as Image<ColorRGB> ?? image.ConvertTo<ColorRGB>();
+    }
+
+    extension(IReadOnlyList<IImage> frames)
+    {
+        public NativeTensor ToTensor()
+        {
+            if (frames.Count == 0) throw new ArgumentException("At least one frame is required.", nameof(frames));
+
+            int width = frames[0].Width;
+            int height = frames[0].Height;
+            int frameSize = width * height * 3;
+
+            byte[] data = new byte[checked(frameSize * frames.Count)];
+            for (int i = 0; i < frames.Count; i++)
+            {
+                IImage frame = frames[i];
+                if ((frame.Width != width) || (frame.Height != height)) throw new ArgumentException("All frames need to have the same size.", nameof(frames));
+
+                frame.ConvertTo<ColorRGB>(data.AsSpan(i * frameSize, frameSize), width * 3);
+            }
+
+            return NativeTensor.Create<byte>(data, 3, width, height, frames.Count);
+        }
+    }
+
+    public static unsafe IImage ToImage(Native.Types.sd_tensor_t* tensor)
+    {
+        if (tensor == null) throw StableDiffusionException.Create(Status.InvalidArgument, "Reading the image");
+
+        long[] shape = NativeTensor.GetShape(tensor);
+        if ((shape.Length != 3) || (Native.sd_tensor_type(tensor) != Native.SD_TENSOR_U8)) throw new NotSupportedException("The tensor is not an image.");
+
+        return ToImage(NativeTensor.GetData<byte>(tensor), (int)shape[0], (int)shape[1], (int)shape[2]);
+    }
+
+    private static IImage ToImage(ReadOnlySpan<byte> data, int bpp, int width, int height)
+    {
         switch (bpp)
         {
+            case 4:
+                return Image<ColorRGBA>.Create(data, width, height, width * bpp);
+
             case 3:
-                return Image<ColorRGB>.Create(new ReadOnlySpan<byte>(sdImage.data, width * height * bpp), width, height, width * bpp);
+                return Image<ColorRGB>.Create(data, width, height, width * bpp);
 
             case 1:
                 {
                     ColorRGB[] pixels = new ColorRGB[width * height];
-                    Span<byte> sdData = new(sdImage.data, pixels.Length);
 
                     for (int i = 0; i < pixels.Length; i++)
                     {
-                        byte c = sdData[i];
+                        byte c = data[i];
                         pixels[i] = new ColorRGB(c, c, c);
                     }
 
-                    Image<ColorRGB> image = Image<ColorRGB>.Create(pixels, width, height);
-
-                    return image;
+                    return Image<ColorRGB>.Create(pixels, width, height);
                 }
 
             default:
-                throw new ArgumentOutOfRangeException($"Image-BPP of {bpp} is not supported");
+                throw new NotSupportedException($"Image-BPP of {bpp} is not supported");
         }
     }
 
-    public static unsafe Native.Types.sd_image_t ToSdImage(this IImage image, bool monochrome = false)
+    private readonly struct MonochromeOperation : IImageOperation<byte[]>
     {
-        if (monochrome)
+        // DarthAffe 16.08.2025: HPPH does currently not support monochrome images, that's why we need to convert it here. We're going for the simple conversion as the source image is supposed to be monochrome anyway.
+        public byte[] Execute<T>(RefImage<T> image)
+            where T : unmanaged, IColor<T>
         {
-            int sizeInBytes = image.Width * image.Height;
+            byte[] data = new byte[image.Width * image.Height];
 
-            byte* dataPtr = (byte*)NativeMemory.Alloc((nuint)sizeInBytes);
-            Span<byte> data = new(dataPtr, sizeInBytes);
-
-            // DarthAffe 16.08.2025: HPPH does currently not support monochrome images, that's why we need to convert it here. We're going for the simple conversion as the source image is supposed to be monochrome anyway.
-            for (int y = 0; y < image.Height; y++)
-                for (int x = 0; x < image.Width; x++)
-                {
-                    IColor color = image[x, y];
-                    data[(image.Width * y) + x] = (byte)Math.Round((color.R + color.G + color.B) / 3.0);
-                }
-
-            return new Native.Types.sd_image_t
+            int index = 0;
+            foreach (T color in image)
             {
-                width = (uint)image.Width,
-                height = (uint)image.Height,
-                channel = 1,
-                data = dataPtr
-            };
+                data[index] = (byte)Math.Round((color.R + color.G + color.B) / 3.0);
+                index++;
+            }
+
+            return data;
         }
-        else
-        {
-            IImage<ColorRGB> img = image as IImage<ColorRGB> ?? image.ConvertTo<ColorRGB>();
-
-            int sizeInBytes = img.SizeInBytes;
-
-            byte* dataPtr = (byte*)NativeMemory.Alloc((nuint)sizeInBytes);
-            img.CopyTo(new Span<byte>(dataPtr, sizeInBytes));
-
-            return new Native.Types.sd_image_t
-            {
-                width = (uint)img.Width,
-                height = (uint)img.Height,
-                channel = (uint)img.ColorFormat.BytesPerPixel,
-                data = dataPtr
-            };
-        }
-    }
-
-    public static unsafe void Free(this Native.Types.sd_image_t sdImage)
-    {
-        if (sdImage.data == null) return;
-
-        NativeMemory.Free(sdImage.data);
-    }
-
-    public static unsafe Image<ColorRGB>[] ToImageArray(Native.Types.sd_image_t* sdImage, int count)
-    {
-        if (sdImage == null) return [];
-
-        Image<ColorRGB>[] images = new Image<ColorRGB>[count];
-
-        for (int i = 0; i < images.Length; i++)
-            images[i] = GetImage(sdImage, i);
-
-        return images;
-    }
-
-    internal static unsafe IImage[] ToImageArrayIFace(Native.Types.sd_image_t* sdImage, int count)
-    {
-        if (sdImage == null) return [];
-
-        IImage[] images = new IImage[count];
-
-        for (int i = 0; i < images.Length; i++)
-            images[i] = GetImage(sdImage, i);
-
-        return images;
-    }
-
-    public static unsafe Image<ColorRGB> GetImage(Native.Types.sd_image_t* sdImage, int index) => sdImage[index].ToImage();
-
-    public static unsafe Native.Types.sd_image_t* ToSdImage(this IImage[] images, bool monochrome = false)
-    {
-        int count = images.Length;
-
-        Native.Types.sd_image_t* imagePtr = (Native.Types.sd_image_t*)NativeMemory.Alloc((nuint)count, (nuint)Marshal.SizeOf<Native.Types.sd_image_t>());
-
-        for (int i = 0; i < count; i++)
-            imagePtr[i] = images[i].ToSdImage(monochrome);
-
-        return imagePtr;
-    }
-
-    public static unsafe void Free(Native.Types.sd_image_t* sdImage, int count)
-    {
-        if (sdImage == null) return;
-
-        for (int i = 0; i < count; i++)
-            Free(sdImage[i]);
-
-        NativeMemory.Free(sdImage);
     }
 }

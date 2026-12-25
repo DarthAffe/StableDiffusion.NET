@@ -1,24 +1,61 @@
 ﻿using HPPH;
 using JetBrains.Annotations;
 using System;
+using System.Threading.Tasks;
 
 namespace StableDiffusion.NET;
 
+/// <summary>
+/// increases the size of images
+/// </summary>
 [PublicAPI]
 public sealed unsafe class UpscaleModel : IDisposable
 {
     #region Properties & Fields
 
-    private bool _disposed;
-
+    /// <summary>
+    /// changes have no effect after the model is created
+    /// </summary>
     public UpscaleModelParameter ModelParameter { get; }
 
-    private Native.Types.upscaler_ctx_t* _ctx;
+    private readonly NativeHandle _handle;
+    private readonly ProgressHandler _progressHandler;
+
+    private readonly Native.Types.sd_upscaler_t* _ctx;
+
+    /// <summary>
+    /// factor of a single pass, defined by the model
+    /// </summary>
+    public int Scale
+    {
+        get
+        {
+            using NativeUsage _ = _handle.Use();
+
+            return Native.sd_upscaler_get_scale(_ctx);
+        }
+    }
 
     #endregion
-    
+
+    #region Events
+
+    /// <summary>
+    /// raised on the thread running the upscaling
+    /// </summary>
+    public event EventHandler<StableDiffusionProgressEventArgs>? Progress
+    {
+        add => _progressHandler.Progress += value;
+        remove => _progressHandler.Progress -= value;
+    }
+
+    #endregion
+
     #region Constructors
 
+    /// <summary>
+    /// loads the model
+    /// </summary>
     public UpscaleModel(UpscaleModelParameter modelParameter)
     {
         ArgumentNullException.ThrowIfNull(modelParameter, nameof(modelParameter));
@@ -27,46 +64,55 @@ public sealed unsafe class UpscaleModel : IDisposable
 
         this.ModelParameter = modelParameter;
 
-        Initialize();
-    }
+        using NativeOptions options = NativeOptions.CreateUpscaler();
+        modelParameter.Write(options);
 
-    ~UpscaleModel() => Dispose();
+        Status status = Native.sd_upscaler_create(options.Handle, out _ctx);
+        StableDiffusionException.ThrowIfFailed(status, "Initializing the upscale-model");
+
+        _handle = new NativeHandle(this, (nint)_ctx, x => Native.sd_upscaler_free((Native.Types.sd_upscaler_t*)x));
+        _progressHandler = new ProgressHandler(this, _handle, (callback, progressOptions) => Native.sd_upscaler_set_progress_callback(_ctx, callback, null, progressOptions));
+    }
 
     #endregion
 
     #region Methods
 
-    private void Initialize()
+    /// <summary>
+    /// Each repeat multiplies the size by <see cref="Scale" />.
+    /// </summary>
+    public Image<ColorRGB> Upscale(IImage image, int repeats = 1)
     {
-        _ctx = Native.new_upscaler_ctx(ModelParameter.ModelPath,
-                                       ModelParameter.OffloadParamsToCPU,
-                                       ModelParameter.ConvDirect,
-                                       ModelParameter.ThreadCount,
-                                       ModelParameter.TileSize);
+        ArgumentNullException.ThrowIfNull(image);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(repeats);
 
-        if (_ctx == null) throw new NullReferenceException("Failed to initialize upscale-model.");
+        using NativeOperation _ = _progressHandler.StartOperation();
+        using NativeOptions options = NativeOptions.CreateUpscale();
+        options.SetImage("image", image);
+        options.SetInt("repeats", repeats);
+
+        Status status = Native.sd_upscale(_ctx, options.Handle, out Native.Types.sd_result_t* result);
+        StableDiffusionException.ThrowIfFailed(status, "Upscaling the image");
+
+        try
+        {
+            return ImageHelper.ToImage(Native.sd_result_get_image(result, 0)).ToRGB();
+        }
+        finally
+        {
+            Native.sd_result_free(result);
+        }
     }
 
-    public Image<ColorRGB> Upscale(IImage image, int upscaleFactor)
-    {
-        ObjectDisposedException.ThrowIf(_disposed, this);
-        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(upscaleFactor, 0, nameof(upscaleFactor));
+    /// <summary>
+    /// Each repeat multiplies the size by <see cref="Scale" />. stable-diffusion.cpp is not able to cancel it.
+    /// </summary>
+    public Task<Image<ColorRGB>> UpscaleAsync(IImage image, int repeats = 1) => TaskHelper.RunAsync(() => Upscale(image, repeats));
 
-        if (_ctx == null) throw new NullReferenceException("The model is not initialized.");
-
-        return Native.upscale(_ctx, image, (uint)upscaleFactor);
-    }
-
-    public void Dispose()
-    {
-        if (_disposed) return;
-
-        if (_ctx != null)
-            Native.free_upscaler_ctx(_ctx);
-
-        GC.SuppressFinalize(this);
-        _disposed = true;
-    }
+    /// <summary>
+    /// The memory is freed as soon as a running operation is finished.
+    /// </summary>
+    public void Dispose() => _handle.Dispose();
 
     #endregion
 }

@@ -1,0 +1,152 @@
+name: update-sdcpp
+
+# Generates the code for a new version of stable-diffusion.cpp and opens a pull request.
+# Requires 'Allow GitHub Actions to create and approve pull requests' (Settings > Actions > General).
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'sd.cpp release-tag, commit or latest'
+        required: true
+        default: 'latest'
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: update-sdcpp
+
+jobs:
+  # Runs code downloaded from another repository, that's why it is not allowed to write
+  generate:
+    runs-on: windows-latest
+    permissions:
+      contents: read
+
+    outputs:
+      changed: ${{ steps.changes.outputs.changed }}
+      tag: ${{ steps.changes.outputs.tag }}
+
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Install .NET Core
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: |
+            11.0.x
+            10.0.x
+
+      - name: Update
+        env:
+          REF: ${{ inputs.ref }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          mkdir result
+          dotnet run --project Generator -- update --ref "$REF" --report result/report.md
+
+      - name: Check for changes
+        id: changes
+        run: |
+          git add Header Generator StableDiffusion.NET
+          if git diff --cached --quiet; then echo "changed=false" >> "$GITHUB_OUTPUT"; else echo "changed=true" >> "$GITHUB_OUTPUT"; fi
+          echo "tag=$(jq -r .tag Header/upstream.json | tr -d '\r')" >> "$GITHUB_OUTPUT"
+          git diff --cached --binary > result/update.patch
+
+      # A failure is part of the report: it shows that the handwritten code needs to be changed
+      - name: Build
+        id: build
+        if: steps.changes.outputs.changed == 'true'
+        continue-on-error: true
+        run: dotnet build StableDiffusion.NET --configuration Release
+
+      - name: Test
+        id: test
+        if: steps.build.outcome == 'success'
+        continue-on-error: true
+        run: dotnet test --project Tests
+
+      - name: Add results to the report
+        if: steps.changes.outputs.changed == 'true'
+        env:
+          BUILD: ${{ steps.build.outcome }}
+          TEST: ${{ steps.test.outcome }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          {
+            echo "### Checks"
+            echo
+            echo "- Build: $BUILD"
+            echo "- Tests: $TEST"
+            echo
+            echo "[Log]($RUN_URL)"
+          } >> result/report.md
+
+      - name: Upload result
+        if: steps.changes.outputs.changed == 'true'
+        uses: actions/upload-artifact@v4.6.1
+        with:
+          name: update
+          path: result
+          if-no-files-found: error
+
+  pull-request:
+    needs: generate
+    if: needs.generate.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+
+    env:
+      BRANCH: update-sdcpp
+      TITLE: Update stable-diffusion.cpp to ${{ needs.generate.outputs.tag }}
+      GH_TOKEN: ${{ github.token }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Download result
+        uses: actions/download-artifact@v4
+        with:
+          name: update
+          path: ${{ runner.temp }}/update
+
+      # Commits by others are kept: they are most likely changes required by the update
+      - name: Check for manual changes
+        run: |
+          if git fetch origin "$BRANCH"; then
+            if git log --format=%ae "HEAD..FETCH_HEAD" | grep -v -x -F 'github-actions[bot]@users.noreply.github.com'; then
+              echo "::error::The branch '$BRANCH' contains manual changes. Merge or close the pull request and delete the branch first."
+              exit 1
+            fi
+          fi
+
+      - name: Push
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email 'github-actions[bot]@users.noreply.github.com'
+          git switch -C "$BRANCH"
+          git apply --index "$RUNNER_TEMP/update/update.patch"
+          git commit -m "$TITLE"
+          git push --force origin "$BRANCH"
+
+      - name: Open or update pull request
+        run: |
+          number=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number')
+          if [ -n "$number" ]; then
+            gh pr edit "$number" --title "$TITLE" --body-file "$RUNNER_TEMP/update/report.md"
+          else
+            gh pr create --head "$BRANCH" --title "$TITLE" --body-file "$RUNNER_TEMP/update/report.md"
+          fi

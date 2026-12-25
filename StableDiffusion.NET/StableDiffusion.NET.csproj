@@ -1,7 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFrameworks>net9.0;net8.0</TargetFrameworks>
+    <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
 
@@ -27,8 +27,6 @@
     <GeneratePackageOnBuild>True</GeneratePackageOnBuild>
 
     <Version>0.0.1</Version>
-    <AssemblyVersion>0.0.1</AssemblyVersion>
-    <FileVersion>0.0.1</FileVersion>
 
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <IncludeSource>True</IncludeSource>
@@ -55,7 +53,11 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="HPPH" Version="1.0.0" />
+    <InternalsVisibleTo Include="StableDiffusion.NET.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="HPPH" Version="2.0.0" />
     <PackageReference Include="JetBrains.Annotations" Version="2025.2.0" />
   </ItemGroup>
 </Project>

@@ -256,3 +256,6 @@ paket-files/
 
 # Test-Project
 SD_Test/
+
+# Contains local paths
+launchSettings.json

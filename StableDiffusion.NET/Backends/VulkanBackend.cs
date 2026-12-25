@@ -1,22 +1,32 @@
-﻿using System.Runtime.InteropServices;
+﻿using System;
+using System.Runtime.InteropServices;
 using JetBrains.Annotations;
 
 namespace StableDiffusion.NET;
 
+/// <summary>
+/// requires a driver supporting Vulkan
+/// </summary>
 [PublicAPI]
-public class VulkanBackend : IBackend
+public class VulkanBackend : DownloadableBackend
 {
     #region Properties & Fields
 
-    //TODO DarthAffe 28.08.2024: Find a way to detect vulkan compatibility
-    public bool IsEnabled { get; set; } = false;
+    /// <inheritdoc />
+    public override int Priority { get; set; } = 5;
 
-    public int Priority { get; set; } = 5;
+    private readonly Lazy<bool> _isVulkanInstalled = new(CheckVulkan);
 
-    public bool IsAvailable => (RuntimeInformation.IsOSPlatform(OSPlatform.Windows) || RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
-                            && (RuntimeInformation.OSArchitecture == Architecture.X64);
+    /// <inheritdoc />
+    public override bool IsAvailable => (RuntimeInformation.IsOSPlatform(OSPlatform.Windows)
+                                      || RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
+                                     && (RuntimeInformation.ProcessArchitecture == Architecture.X64)
+                                     && _isVulkanInstalled.Value;
 
-    public string PathPart => "vulkan";
+    /// <inheritdoc />
+    public override string PathPart => "vulkan";
+
+    private protected override string AssetName => "vulkan";
 
     #endregion
 
@@ -24,6 +34,12 @@ public class VulkanBackend : IBackend
 
     internal VulkanBackend()
     { }
+
+    #endregion
+
+    #region Methods
+
+    private static bool CheckVulkan() => Native.CanLoad(RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? "vulkan-1.dll" : "libvulkan.so.1");
 
     #endregion
 }
