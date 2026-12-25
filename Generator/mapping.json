@@ -1,0 +1,39 @@
+{
+  // Only contains what can't be derived from the native code, see NameBuilder for the rules used to create names.
+  // Nothing has to be added for new options, enums or enum-values.
+
+  "operations": {
+    "context": "DiffusionModelParameter",
+    "image": "ImageGenerationParameter",
+    "video": "VideoGenerationParameter",
+    "upscaler": "UpscaleModelParameter"
+  },
+
+  // Native abbreviations nobody would use in C#
+  "words": { "attn": "Attention", "args": "Arguments" },
+
+  // Options and enums with a completely different name
+  "names": { "wtype": "Quantization", "sd_type_t": "Quantization" },
+
+  // Options which are strings in the native code, but only support the values of an enum
+  "optionEnums": { "hires.upscaler": "sd_hires_upscaler_t" },
+
+  // Options with a default some models replace with their own, but only if nothing is set
+  "modelDefaults": [ "sample.steps", "sample.guidance.txt_cfg" ],
+
+  // Enums used by the handwritten part of the API, the ones used by options are always public
+  "publicEnums": [ "sd_status_t", "sd_log_level_t", "sd_cancel_mode_t", "sd_dgl_value_kind_t" ],
+
+  // Files of the official releases containing the native libraries
+  "assets": [
+    { "file": "*-bin-win-cpu-x64.zip", "backend": "cpu", "platforms": [ "win-x64" ] },
+    { "file": "*-bin-win-vulkan-x64.zip", "backend": "vulkan", "platforms": [ "win-x64" ] },
+    { "file": "*-bin-win-cuda12-x64.zip", "backend": "cuda", "platforms": [ "win-x64" ] },
+    { "file": "cudart-*-bin-win-cu12-x64.zip", "backend": "cuda-runtime", "platforms": [ "win-x64" ] },
+    { "file": "*-bin-win-rocm-*-x64.zip", "backend": "rocm", "platforms": [ "win-x64" ] },
+    { "file": "*-bin-Linux-*-x86_64.zip", "backend": "cpu", "platforms": [ "linux-x64" ] },
+    { "file": "*-bin-Linux-*-x86_64-vulkan.zip", "backend": "vulkan", "platforms": [ "linux-x64" ] },
+    { "file": "*-bin-Linux-*-x86_64-rocm-*.zip", "backend": "rocm", "platforms": [ "linux-x64" ] },
+    { "file": "*-bin-Darwin-*.zip", "backend": "cpu", "platforms": [ "osx-arm64", "osx-x64" ] } // Universal binary, contains metal
+  ]
+}

@@ -5,34 +5,37 @@ using JetBrains.Annotations;
 
 namespace StableDiffusion.NET;
 
+/// <summary>
+/// requires ROCm or the HIP SDK to be installed
+/// </summary>
 [PublicAPI]
-public partial class RocmBackend : IBackend
+public partial class RocmBackend : DownloadableBackend
 {
     #region Properties & Fields
 
-    public bool IsEnabled { get; set; } = true;
+    /// <inheritdoc />
+    public override int Priority { get; set; } = 10;
 
-    public int Priority { get; set; } = 10;
+    /// <inheritdoc />
+    public override bool IsAvailable => (RocmVersion > 0) && (RuntimeInformation.ProcessArchitecture == Architecture.X64);
 
-    public bool IsAvailable => (RocmVersion == 6) && (RuntimeInformation.OSArchitecture == Architecture.X64);
+    /// <inheritdoc />
+    public override string PathPart => $"rocm{RocmVersion}";
 
-    public string PathPart => RocmVersion switch
-    {
-        5 => "rocm5",
-        6 => "rocm6",
-        _ => string.Empty
-    };
+    private readonly Lazy<int> _rocmVersion = new(GetRocmMajorVersion);
+    /// <summary>
+    /// installed major version, -1 if there is none
+    /// </summary>
+    public int RocmVersion => _rocmVersion.Value;
 
-    public int RocmVersion { get; }
+    private protected override string AssetName => "rocm";
 
     #endregion
 
     #region Constructors
 
     internal RocmBackend()
-    {
-        RocmVersion = GetRocmMajorVersion();
-    }
+    { }
 
     #endregion
 

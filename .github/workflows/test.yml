@@ -1,0 +1,39 @@
+name: test
+
+# Only builds and tests, nothing is published. Also used by the release.
+
+on:
+  workflow_dispatch:
+  workflow_call:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  # Uses the official stable-diffusion.cpp release of each platform
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v6
+
+    - name: Install .NET Core
+      uses: actions/setup-dotnet@v5
+      with:
+        dotnet-version: |
+          11.0.x
+          10.0.x
+
+    - name: Test
+      run: dotnet test --project Tests
+
+    # Needs a model to run
+    - name: Build the example
+      run: dotnet build Example

@@ -1,0 +1,51 @@
+{
+  "tag": "master-1307-0a45f1e",
+  "commit": "0a45f1ec4c4dde81ac8fe1b231bed42756498649",
+  "assets": [
+    {
+      "name": "cudart-sd-bin-win-cu12-x64.zip",
+      "size": 563452046,
+      "sha256": "fe20366827d357c00797eebb58244dddab7fd9a348d70090c3871004c320f38d"
+    },
+    {
+      "name": "sd-master-0a45f1e-bin-Darwin-macOS-26.7.3-arm64.zip",
+      "size": 48843882,
+      "sha256": "01c76ce533a1b1071a6e9c790de6a48f0cbdf254b19f039948e4b94caa6b3b11"
+    },
+    {
+      "name": "sd-master-0a45f1e-bin-Linux-Ubuntu-24.04-x86_64-rocm-10.1.0.zip",
+      "size": 341959759,
+      "sha256": "349d9b69d6473c172f1cc22c3af386125edbb00fb363a77eb4ae31d469867319"
+    },
+    {
+      "name": "sd-master-0a45f1e-bin-Linux-Ubuntu-24.04-x86_64-vulkan.zip",
+      "size": 48913075,
+      "sha256": "1ad5020b26750e9002e33926f6bcf2f9b94e9c5c3c0e83c04da697ddec0c31e8"
+    },
+    {
+      "name": "sd-master-0a45f1e-bin-Linux-Ubuntu-24.04-x86_64.zip",
+      "size": 35524661,
+      "sha256": "f260e334c67355a7b40f97121d188c55a683cdb94571ff79c7d8b64293bf99d1"
+    },
+    {
+      "name": "sd-master-0a45f1e-bin-win-cpu-x64.zip",
+      "size": 20744200,
+      "sha256": "c607a9bff99c0c654561e666a26d95d266e559fca16b997b6eae28b244c137d8"
+    },
+    {
+      "name": "sd-master-0a45f1e-bin-win-cuda12-x64.zip",
+      "size": 450331959,
+      "sha256": "b5af0f0f6ef5e758646ff217bada1ac2a922890c9ffab1871120efcd1a9f51c7"
+    },
+    {
+      "name": "sd-master-0a45f1e-bin-win-rocm-10.1.0-x64.zip",
+      "size": 297364106,
+      "sha256": "4816635314af638fa4d8deb11002dc83d7714473f682d60e25213953d766e962"
+    },
+    {
+      "name": "sd-master-0a45f1e-bin-win-vulkan-x64.zip",
+      "size": 32977078,
+      "sha256": "c5243240d92027d2b59e835e8e863d83bfad5494b2ba551707189767ef56b8f8"
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="Example/StableDiffusion.NET.Example.csproj" />
+  <Project Path="Generator/StableDiffusion.NET.Generator.csproj" />
+  <Project Path="StableDiffusion.NET/StableDiffusion.NET.csproj" />
+  <Project Path="Tests/StableDiffusion.NET.Tests.csproj" />
+</Solution>

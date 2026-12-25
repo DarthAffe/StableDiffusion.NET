@@ -1,137 +1,73 @@
-﻿using System.IO;
+﻿using System;
 using System.Runtime.InteropServices;
-using System.Text.Json;
-using System;
-using System.Collections;
-using System.Linq;
-using System.Text.RegularExpressions;
 using JetBrains.Annotations;
 
 namespace StableDiffusion.NET;
 
+/// <summary>
+/// requires a driver supporting CUDA 12, the CUDA runtime is downloaded if it is not installed
+/// </summary>
 [PublicAPI]
-public partial class CudaBackend : IBackend
+public class CudaBackend : DownloadableBackend
 {
-    #region Constants
-
-    private const string CUDA_VERSION_FILE = "version.json";
-
-    #endregion
-
     #region Properties & Fields
 
-    public bool IsEnabled { get; set; } = true;
+    /// <inheritdoc />
+    public override int Priority { get; set; } = 10;
 
-    public int Priority { get; set; } = 10;
+    /// <inheritdoc />
+    // Drivers support all older versions
+    public override bool IsAvailable => (RuntimeInformation.IsOSPlatform(OSPlatform.Windows)
+                                      || RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
+                                     && (RuntimeInformation.ProcessArchitecture == Architecture.X64)
+                                     && (CudaVersion >= 12);
 
-    public bool IsAvailable => (RuntimeInformation.IsOSPlatform(OSPlatform.Windows)
-                             || RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
-                            && (RuntimeInformation.OSArchitecture == Architecture.X64)
-                            && CudaVersion is 12;
+    /// <inheritdoc />
+    public override string PathPart => "cuda12";
 
-    public string PathPart => CudaVersion switch
-    {
-        11 => "cuda11",
-        12 => "cuda12",
-        _ => string.Empty
-    };
+    private readonly Lazy<int> _cudaVersion = new(GetCudaMajorVersion);
+    /// <summary>
+    /// highest major version supported by the installed driver, -1 if there is none
+    /// </summary>
+    public int CudaVersion => _cudaVersion.Value;
 
-    public int CudaVersion { get; }
+    private protected override string AssetName => "cuda";
+
+    // The runtime is part of the CUDA toolkit, but not of the driver
+    private readonly Lazy<bool> _isRuntimeInstalled = new(() => Native.CanLoad("cublas64_12.dll"));
+    private protected override NativeReleaseAsset? RuntimeAsset => _isRuntimeInstalled.Value ? null : NativeRelease.GetAsset("cuda-runtime");
 
     #endregion
 
     #region Constructors
 
     internal CudaBackend()
-    {
-        CudaVersion = GetCudaMajorVersion();
-    }
+    { }
 
     #endregion
 
     #region Methods
 
-    private static int GetCudaMajorVersion()
+    private static unsafe int GetCudaMajorVersion()
     {
+        string driver = RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? "nvcuda.dll" : "libcuda.so.1";
+        if (!NativeLibrary.TryLoad(driver, out nint handle)) return -1;
+
         try
         {
-            string? cudaPath;
-            string version = "";
-            if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
-            {
-                cudaPath = Environment.GetEnvironmentVariable("CUDA_PATH");
+            if (!NativeLibrary.TryGetExport(handle, "cuDriverGetVersion", out nint function)) return -1;
 
-                if (cudaPath == null)
-                {
-                    IDictionary environmentVariables = Environment.GetEnvironmentVariables();
-                    string? key = environmentVariables.Keys.Cast<string>().Where(x => x.StartsWith("CUDA_PATH_", StringComparison.OrdinalIgnoreCase))
-                                                      .Select(x => (x, CudaPathRegex().Match(x)))
-                                                      .Where(x => x.Item2.Success)
-                                                      .Select(x => (x.x, x.Item2.Groups["majorVersion"].Value))
-                                                      .OrderByDescending(x => int.Parse(x.Value))
-                                                      .FirstOrDefault()
-                                                      .x;
-                    if (key != null)
-                        cudaPath = Environment.GetEnvironmentVariable(key);
-                }
+            int version;
+            int result = ((delegate* unmanaged<int*, int>)function)(&version);
+            if (result != 0) return -1;
 
-                if (cudaPath == null) return -1;
-
-                version = GetCudaVersionFromPath(cudaPath);
-            }
-            else if (RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
-            {
-                cudaPath = "/usr/local/bin/cuda";
-                version = GetCudaVersionFromPath(cudaPath);
-                if (string.IsNullOrEmpty(version))
-                {
-                    cudaPath = Environment.GetEnvironmentVariable("LD_LIBRARY_PATH");
-                    if (cudaPath is null)
-                        return -1;
-
-                    foreach (string path in cudaPath.Split(':'))
-                    {
-                        version = GetCudaVersionFromPath(Path.Combine(path, ".."));
-                        if (string.IsNullOrEmpty(version))
-                            break;
-                    }
-                }
-            }
-
-            if (string.IsNullOrEmpty(version))
-                return -1;
-
-            version = version.Split('.')[0];
-            if (int.TryParse(version, out int majorVersion))
-                return majorVersion;
+            return version / 1000;
         }
-        catch { /* No version or error */ }
-
-        return -1;
-    }
-
-    private static string GetCudaVersionFromPath(string cudaPath)
-    {
-        try
+        finally
         {
-            string json = File.ReadAllText(Path.Combine(cudaPath, CUDA_VERSION_FILE));
-            using JsonDocument document = JsonDocument.Parse(json);
-            JsonElement root = document.RootElement;
-            JsonElement cublasNode = root.GetProperty("libcublas");
-            JsonElement versionNode = cublasNode.GetProperty("version");
-            if (versionNode.ValueKind == JsonValueKind.Undefined)
-                return string.Empty;
-
-            return versionNode.GetString() ?? "";
-        }
-        catch (Exception)
-        {
-            return string.Empty;
+            NativeLibrary.Free(handle);
         }
     }
-
-    [GeneratedRegex(@"CUDA_PATH_V?(?<majorVersion>\d+)_?\d*", RegexOptions.IgnoreCase)]
-    private static partial Regex CudaPathRegex();
 
     #endregion
 }

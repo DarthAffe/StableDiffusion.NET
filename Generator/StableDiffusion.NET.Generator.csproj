@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <RootNamespace>StableDiffusion.NET.Generator</RootNamespace>
+    <AssemblyName>StableDiffusion.NET.Generator</AssemblyName>
+    <IsPackable>false</IsPackable>
+    <InvariantGlobalization>true</InvariantGlobalization>
+
+    <!-- libclang only ships RID-specific native binaries -->
+    <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''">$(NETCoreSdkRuntimeIdentifier)</RuntimeIdentifier>
+    <SelfContained>false</SelfContained>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CppAst" Version="0.26.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="Stubs\*" CopyToOutputDirectory="PreserveNewest" LinkBase="Stubs" />
+  </ItemGroup>
+</Project>
