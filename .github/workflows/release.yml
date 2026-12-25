@@ -17,6 +17,9 @@ jobs:
   build:
     needs: test
     runs-on: windows-latest
+    permissions:
+      contents: write # GitHub release
+      id-token: write # NuGet trusted publishing
 
     steps:
     - name: Checkout
@@ -54,7 +57,13 @@ jobs:
         generate_release_notes: true
         files: StableDiffusion.NET/bin/Release/net10.0/StableDiffusion.NET.dll
 
+    - name: Nuget Login
+      id: nuget_login
+      uses: NuGet/login@v1
+      with:
+        user: ${{ secrets.NUGET_USER }}
+
     - name: Nuget Push
       id: nuget_push
-      run: dotnet nuget push **\*.nupkg --skip-duplicate --api-key ${{ secrets.NUGET_TOKEN }} --source https://api.nuget.org/v3/index.json
+      run: dotnet nuget push **\*.nupkg --skip-duplicate --api-key ${{ steps.nuget_login.outputs.NUGET_API_KEY }} --source https://api.nuget.org/v3/index.json
 
