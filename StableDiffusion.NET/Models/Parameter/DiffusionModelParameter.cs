@@ -154,6 +154,11 @@ public sealed partial class DiffusionModelParameter
     /// </summary>
     public bool AutoFit { get; set; } = true;
 
+    /// <summary>
+    /// default: false
+    /// </summary>
+    public bool DryRun { get; set; } = false;
+
     public string? RpcServers { get; set; }
 
     public string? ModelArguments { get; set; }

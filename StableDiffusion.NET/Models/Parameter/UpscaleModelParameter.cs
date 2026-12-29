@@ -32,6 +32,11 @@ public sealed partial class UpscaleModelParameter
 
     public string? ParamsBackend { get; set; }
 
+    /// <summary>
+    /// default: false
+    /// </summary>
+    public bool DryRun { get; set; } = false;
+
     public string? LinearType { get; set; }
 
     /// <summary>

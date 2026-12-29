@@ -6,7 +6,7 @@ internal static partial class NativeRelease
 {
     #region Constants
 
-    internal const string TAG = "master-1307-0a45f1e";
+    internal const string TAG = "master-1352-400a530";
 
     #endregion
 
@@ -14,15 +14,15 @@ internal static partial class NativeRelease
 
     internal static readonly NativeReleaseAsset[] ASSETS =
     [
-        new("cpu", ["win-x64"], "sd-master-0a45f1e-bin-win-cpu-x64.zip", 20744200, "c607a9bff99c0c654561e666a26d95d266e559fca16b997b6eae28b244c137d8"),
-        new("vulkan", ["win-x64"], "sd-master-0a45f1e-bin-win-vulkan-x64.zip", 32977078, "c5243240d92027d2b59e835e8e863d83bfad5494b2ba551707189767ef56b8f8"),
-        new("cuda", ["win-x64"], "sd-master-0a45f1e-bin-win-cuda12-x64.zip", 450331959, "b5af0f0f6ef5e758646ff217bada1ac2a922890c9ffab1871120efcd1a9f51c7"),
+        new("cpu", ["win-x64"], "sd-master-400a530-bin-win-cpu-x64.zip", 21088491, "3e33a8c40f7527dcf2a9e0942f44df200529badc1ba7e747c3bc023dcd7e4be0"),
+        new("vulkan", ["win-x64"], "sd-master-400a530-bin-win-vulkan-x64.zip", 23999917, "8deed846e8ca3d3aff009f64bbde37b23719b9484e8fd091382640bfecce694a"),
+        new("cuda", ["win-x64"], "sd-master-400a530-bin-win-cuda12-x64.zip", 469140199, "5418d1f04722f90dcbe6355371769899b677ada42e02af088ad62c6f86093b54"),
         new("cuda-runtime", ["win-x64"], "cudart-sd-bin-win-cu12-x64.zip", 563452046, "fe20366827d357c00797eebb58244dddab7fd9a348d70090c3871004c320f38d"),
-        new("rocm", ["win-x64"], "sd-master-0a45f1e-bin-win-rocm-10.1.0-x64.zip", 297364106, "4816635314af638fa4d8deb11002dc83d7714473f682d60e25213953d766e962"),
-        new("cpu", ["linux-x64"], "sd-master-0a45f1e-bin-Linux-Ubuntu-24.04-x86_64.zip", 35524661, "f260e334c67355a7b40f97121d188c55a683cdb94571ff79c7d8b64293bf99d1"),
-        new("vulkan", ["linux-x64"], "sd-master-0a45f1e-bin-Linux-Ubuntu-24.04-x86_64-vulkan.zip", 48913075, "1ad5020b26750e9002e33926f6bcf2f9b94e9c5c3c0e83c04da697ddec0c31e8"),
-        new("rocm", ["linux-x64"], "sd-master-0a45f1e-bin-Linux-Ubuntu-24.04-x86_64-rocm-10.1.0.zip", 341959759, "349d9b69d6473c172f1cc22c3af386125edbb00fb363a77eb4ae31d469867319"),
-        new("cpu", ["osx-arm64", "osx-x64"], "sd-master-0a45f1e-bin-Darwin-macOS-26.7.3-arm64.zip", 48843882, "01c76ce533a1b1071a6e9c790de6a48f0cbdf254b19f039948e4b94caa6b3b11")
+        new("rocm", ["win-x64"], "sd-master-400a530-bin-win-rocm-10.1.0-x64.zip", 124079072, "158885576345388b124c1dc0aed4903c38dae98ca89e02dfbee983d595902447"),
+        new("cpu", ["linux-x64"], "sd-master-400a530-bin-Linux-Ubuntu-24.04-x86_64.zip", 35499266, "d4ea6a1a1e3d98ae55efb136ea62c1e86406547896766fc14dd75cc75e9393dd"),
+        new("vulkan", ["linux-x64"], "sd-master-400a530-bin-Linux-Ubuntu-24.04-x86_64-vulkan.zip", 40653433, "62a5d3f3913ec80cda499c2d2bd52e6d2e49eff6aa021dfbb2a5aa2bb8193d61"),
+        new("rocm", ["linux-x64"], "sd-master-400a530-bin-Linux-Ubuntu-24.04-x86_64-rocm-10.1.0.zip", 128843273, "ad89be621224bf44ea556ea6d3601eb7bb8592992cd6c6e19e79f59440e47b2d"),
+        new("cpu", ["osx-arm64", "osx-x64"], "sd-master-400a530-bin-Darwin-macOS-26.7.3-arm64.zip", 49982121, "102e391f5a3cebfba1c31aa78d00bf3f26a6f5fcb013e5100797234af396a904")
     ];
 
     #endregion

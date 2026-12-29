@@ -49,6 +49,7 @@ internal static class DiffusionModelParameterWriter
             options.SetString("params_backend", parameter.ParamsBackend);
             options.SetString("split_mode", parameter.SplitMode);
             options.SetBool("auto_fit", parameter.AutoFit, true);
+            options.SetBool("dry_run", parameter.DryRun, false);
             options.SetString("rpc_servers", parameter.RpcServers);
             options.SetString("model_args", parameter.ModelArguments);
             options.SetString("segmented_compute", parameter.SegmentedCompute.ToNativeName(), "auto");

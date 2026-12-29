@@ -14,6 +14,7 @@ internal static class UpscaleModelParameterWriter
             options.SetInt("n_threads", parameter.ThreadCount);
             options.SetString("backend", parameter.Backend);
             options.SetString("params_backend", parameter.ParamsBackend);
+            options.SetBool("dry_run", parameter.DryRun, false);
             options.SetString("linear_type", parameter.LinearType);
 
             foreach ((string key, object value) in parameter.Options)

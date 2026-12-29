@@ -65,6 +65,14 @@ public static partial class UpscaleModelParameterExtension
             return parameter;
         }
 
+        /// <inheritdoc cref="UpscaleModelParameter.DryRun" />
+        public UpscaleModelParameter WithDryRun(bool dryRun = true)
+        {
+            parameter.DryRun = dryRun;
+
+            return parameter;
+        }
+
         public UpscaleModelParameter WithLinearType(string linearType)
         {
             ArgumentNullException.ThrowIfNull(linearType);

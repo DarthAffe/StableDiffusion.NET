@@ -367,6 +367,14 @@ public static partial class DiffusionModelParameterExtension
             return parameter;
         }
 
+        /// <inheritdoc cref="DiffusionModelParameter.DryRun" />
+        public DiffusionModelParameter WithDryRun(bool dryRun = true)
+        {
+            parameter.DryRun = dryRun;
+
+            return parameter;
+        }
+
         public DiffusionModelParameter WithRpcServers(string rpcServers)
         {
             ArgumentNullException.ThrowIfNull(rpcServers);
