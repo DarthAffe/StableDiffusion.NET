@@ -9,7 +9,7 @@ public static partial class StableDiffusionCpp
     /// <summary>
     /// commit of stable-diffusion.cpp this library is made for
     /// </summary>
-    public static string ExpectedSDCommit => "0a45f1e";
+    public static string ExpectedSDCommit => "400a530";
 
     #endregion
 }
